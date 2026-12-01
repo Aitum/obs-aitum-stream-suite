@@ -73,4 +73,5 @@ public:
 	void reset_build_state();
 
 	void SetPanelVisible(const QString &panel_name, bool visible);
+	void MainVideoReset(struct obs_video_info *ovi);
 };

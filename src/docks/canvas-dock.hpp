@@ -324,6 +324,7 @@ public:
 	void SetSelectedTransition(const QString &transition_name);
 	void AddTransition(const char *source_type, const char *name, obs_data_t *settings);
 	void RemoveTransition(const char *transition_name);
+	void MainVideoReset(struct obs_video_info *ovi);
 };
 
 struct SelectedItemBounds {

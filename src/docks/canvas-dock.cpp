@@ -6387,8 +6387,8 @@ void CanvasDock::UpdateSettings(obs_data_t *s)
 			ovi.output_format = vf;
 		}
 		if (obs_canvas_reset_video(canvas, &ovi)) {
-			blog(LOG_INFO, "[Aitum Stream Suite] Canvas '%s' reset video %ux%u with color format %u", obs_canvas_get_name(canvas),
-			     canvas_width, canvas_height, ovi.output_format);
+			blog(LOG_INFO, "[Aitum Stream Suite] Canvas '%s' reset video %ux%u with color format %u",
+			     obs_canvas_get_name(canvas), canvas_width, canvas_height, ovi.output_format);
 		} else {
 			blog(LOG_ERROR, "[Aitum Stream Suite] Failed to reset video on canvas '%s'", obs_canvas_get_name(canvas));
 		}
@@ -6769,6 +6769,46 @@ void CanvasDock::RemoveTransition(const char *transition_name)
 			transition->removeItem(pos);
 		}
 	});
+}
+
+void CanvasDock::MainVideoReset(struct obs_video_info *main_ovi)
+{
+	struct obs_video_info ovi;
+	if (!obs_canvas_get_video_info(canvas, &ovi)) {
+		return;
+	}
+	if (ovi.output_format == main_ovi->output_format) {
+		return;
+	}
+	auto vf = main_ovi->output_format;
+	std::string cf = obs_data_get_string(settings, "color_format");
+	if (cf == "NV12") {
+		vf = VIDEO_FORMAT_NV12;
+	} else if (cf == "I420") {
+		vf = VIDEO_FORMAT_I420;
+	} else if (cf == "I444") {
+		vf = VIDEO_FORMAT_I444;
+	} else if (cf == "P010") {
+		vf = VIDEO_FORMAT_P010;
+	} else if (cf == "I010") {
+		vf = VIDEO_FORMAT_I010;
+	} else if (cf == "P216") {
+		vf = VIDEO_FORMAT_P216;
+	} else if (cf == "P416") {
+		vf = VIDEO_FORMAT_P416;
+	} else if (cf == "BGRA" || cf == "RGBA") {
+		vf = VIDEO_FORMAT_BGRA;
+	}
+	if (vf == ovi.output_format) {
+		return;
+	}
+	ovi.output_format = vf;
+	if (obs_canvas_reset_video(canvas, &ovi)) {
+		blog(LOG_INFO, "[Aitum Stream Suite] Canvas '%s' reset video %ux%u with color format %u",
+		     obs_canvas_get_name(canvas), ovi.base_width, ovi.base_height, ovi.output_format);
+	} else {
+		blog(LOG_ERROR, "[Aitum Stream Suite] Failed to reset video on canvas '%s'", obs_canvas_get_name(canvas));
+	}
 }
 
 void CanvasDock::dragEnterEvent(QDragEnterEvent *event)

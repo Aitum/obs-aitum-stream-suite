@@ -1927,6 +1927,19 @@ static void frontend_event(enum obs_frontend_event event, void *private_data)
 	}
 }
 
+void video_reset(void*, calldata_t*) {
+	struct obs_video_info ovi;
+	if (!obs_get_video_info(&ovi)) {
+		return;
+	}
+	for (auto it : canvas_docks) {
+		it->MainVideoReset(&ovi);
+	}
+	for (auto it : canvas_clone_docks) {
+		it->MainVideoReset(&ovi);
+	}
+}
+
 class TabToolBar : public QToolBar {
 private:
 	QTabBar *tabs;
@@ -2082,6 +2095,12 @@ bool obs_module_load(void)
 		nullptr);
 
 	obs_frontend_add_event_callback(frontend_event, nullptr);
+
+	auto sh = obs_get_signal_handler();
+	signal_handler_connect(sh, "video_reset", video_reset, nullptr);
+	auto mc = obs_get_main_canvas();
+	sh = obs_canvas_get_signal_handler(mc);
+	signal_handler_connect(sh, "video_reset", video_reset, nullptr);
 
 	const auto main_window = static_cast<QMainWindow *>(obs_frontend_get_main_window());
 	auto user_config = obs_frontend_get_user_config();
