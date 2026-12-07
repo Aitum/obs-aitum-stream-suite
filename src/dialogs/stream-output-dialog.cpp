@@ -314,7 +314,7 @@ StreamOutputDialog::StreamOutputDialog(QDialog *parent, QStringList _otherNames)
 	stackedWidget->addWidget(WizardInfoTwitter());
 	stackedWidget->addWidget(WizardInfoUnknown());
 	stackedWidget->addWidget(WizardInfoTwitch());
-	stackedWidget->addWidget(WizardInfoTrovo());
+	stackedWidget->addWidget(WizardInfoVimeo());
 	stackedWidget->addWidget(WizardInfoTikTok());
 	stackedWidget->addWidget(WizardInfoFacebook());
 
@@ -375,11 +375,11 @@ StreamOutputDialog::StreamOutputDialog(QDialog *parent, QString name, QString se
 		layout->addWidget(WizardInfoTikTok(true));
 	} else if (outputServer.contains(QString::fromUtf8(".pscp.tv"))) { // twitter
 		layout->addWidget(WizardInfoTwitter(true));
-	} else if (outputServer.contains(QString::fromUtf8("livepush.trovo.live"))) { // trovo
-		layout->addWidget(WizardInfoTrovo(true));
 	} else if (outputServer.contains(QString::fromUtf8(".fbcdn.net")) ||
 		   outputServer.contains(QString::fromUtf8(".facebook.com"))) { // facebook
 		layout->addWidget(WizardInfoFacebook(true));
+	} else if (outputServer.contains(QString::fromUtf8(".vimeo.com"))) { // vimeo
+		layout->addWidget(WizardInfoVimeo(true));
 	} else { // unknown
 		layout->addWidget(WizardInfoUnknown(true));
 	}
@@ -428,9 +428,9 @@ QWidget *StreamOutputDialog::WizardServicePage()
 	// row 2
 	auto rowTwo = new QHBoxLayout;
 
-	rowTwo->addWidget(selectionButton("Trovo", platformIconTrovo, 6));
 	rowTwo->addWidget(selectionButton("X (Twitter)", platformIconTwitter, 3));
 	rowTwo->addWidget(selectionButton("Kick", platformIconKick, 1));
+	rowTwo->addWidget(selectionButton("Vimeo", platformIconVimeo, 6));
 	rowTwo->addWidget(selectionButton(obs_module_text("OtherService"), platformIconUnknown, 4));
 
 	selectionLayout->addLayout(rowTwo);
@@ -849,7 +849,7 @@ QWidget *StreamOutputDialog::WizardInfoTwitch(bool edit)
 	return page;
 }
 
-QWidget *StreamOutputDialog::WizardInfoTrovo(bool edit)
+QWidget *StreamOutputDialog::WizardInfoVimeo(bool edit)
 {
 	auto page = new QWidget(this);
 	page->setStyleSheet("padding: 0px; margin: 0px;");
@@ -859,7 +859,7 @@ QWidget *StreamOutputDialog::WizardInfoTrovo(bool edit)
 	pageLayout->setSpacing(12);
 
 	// Heading
-	auto title = new QLabel(QString::fromUtf8(obs_module_text("TrovoServiceInfo")));
+	auto title = new QLabel(QString::fromUtf8(obs_module_text("VimeoServiceInfo")));
 	title->setWordWrap(true);
 	title->setTextFormat(Qt::RichText);
 	pageLayout->addWidget(title);
@@ -877,24 +877,22 @@ QWidget *StreamOutputDialog::WizardInfoTrovo(bool edit)
 	formLayout->setSpacing(12);
 
 	// Output name
-	auto outputNameField = generateOutputNameField("TrovoOutput", confirmButton, edit);
+	auto outputNameField = generateOutputNameField("VimeoOutput", confirmButton, edit);
 	formLayout->addRow(generateFormLabel("OutputName"), outputNameField);
 
 	// Server field
-	auto serverSelection = generateOutputServerField(confirmButton, true, edit);
-	serverSelection->setText("rtmp://livepush.trovo.live/live/");
-
-	formLayout->addRow(generateFormLabel("TrovoServer"), serverSelection);
+	auto serverSelection = generateOutputServerCombo("Vimeo", confirmButton, edit);
+	formLayout->addRow(generateFormLabel("VimeoServer"), serverSelection);
 
 	// Server info
-	formLayout->addWidget(generateInfoLabel("TrovoServerInfo"));
+	formLayout->addWidget(generateInfoLabel("VimeoServerInfo"));
 
 	// Server key
 	auto outputKeyField = generateOutputKeyField(confirmButton, edit);
-	formLayout->addRow(generateFormLabel("TrovoStreamKey"), outputKeyField);
+	formLayout->addRow(generateFormLabel("VimeoStreamKey"), outputKeyField);
 
 	// Server key info
-	formLayout->addWidget(generateInfoLabel("TrovoStreamKeyInfo"));
+	formLayout->addWidget(generateInfoLabel("VimeoStreamKeyInfo"));
 
 	contentLayout->addLayout(formLayout);
 
@@ -923,7 +921,7 @@ QWidget *StreamOutputDialog::WizardInfoTrovo(bool edit)
 			[this, outputNameField, serverSelection, outputKeyField, confirmButton] {
 				if (stackedWidget->currentIndex() == 6) {
 					outputName = outputNameField->text();
-					outputServer = serverSelection->text();
+					outputServer = serverSelection->currentData().toString();
 					outputKey = outputKeyField->text();
 					validateOutputs(confirmButton);
 				}
