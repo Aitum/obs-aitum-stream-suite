@@ -2,6 +2,7 @@
 #include "obs-module.h"
 #include "stream-output-dialog.hpp"
 #include "util/platform.h"
+#include <obs-frontend-api.h>
 #include <QAbstractButton>
 #include <QComboBox>
 #include <QDialog>
@@ -141,6 +142,9 @@ QComboBox *StreamOutputDialog::generateOutputServerCombo(std::string service, QP
 			obs_data_array_release(ingests);
 			obs_data_release(json);
 		}
+	} else if (service == "Twitter") {
+		combo->addItem(QString::fromUtf8(obs_frontend_get_locale_string("Default")),
+			       QString::fromUtf8("rtmps://a.live.x.com/x"));
 	}
 
 	auto rawOptions = getService(service);
@@ -373,7 +377,8 @@ StreamOutputDialog::StreamOutputDialog(QDialog *parent, QString name, QString se
 		layout->addWidget(WizardInfoKick(true));
 	} else if (outputServer.contains(QString::fromUtf8(".tiktokcdn-"))) { // tiktok
 		layout->addWidget(WizardInfoTikTok(true));
-	} else if (outputServer.contains(QString::fromUtf8(".pscp.tv"))) { // twitter
+	} else if (outputServer.contains(QString::fromUtf8(".pscp.tv")) ||
+		   outputServer.contains(QString::fromUtf8(".live.x.com"))) { // twitter
 		layout->addWidget(WizardInfoTwitter(true));
 	} else if (outputServer.contains(QString::fromUtf8(".fbcdn.net")) ||
 		   outputServer.contains(QString::fromUtf8(".facebook.com"))) { // facebook
