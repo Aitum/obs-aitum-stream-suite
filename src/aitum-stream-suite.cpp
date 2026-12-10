@@ -24,6 +24,7 @@
 #include <QApplication>
 #include <QDesktopServices>
 #include <QDockWidget>
+#include <QFileDialog>
 #include <QMainWindow>
 #include <QMap>
 #include <QMenu>
@@ -268,12 +269,15 @@ void transition_start(void *, calldata_t *)
 	}
 }
 
-void save_dock_state(QString mode)
+void save_dock_state(QString mode, obs_data_t *config = nullptr)
 {
 	if (mode.isEmpty()) {
 		return;
 	}
-	if (!current_profile_config) {
+	if (!config) {
+		config = current_profile_config;
+	}
+	if (!config) {
 		return;
 	}
 	auto main_window = static_cast<QMainWindow *>(obs_frontend_get_main_window());
@@ -283,19 +287,22 @@ void save_dock_state(QString mode)
 	auto state = main_window->saveState();
 	auto b64 = state.toBase64();
 	std::string setting_name = "dock_state_" + mode.toStdString();
-	obs_data_set_string(current_profile_config, setting_name.c_str(), b64.constData());
+	obs_data_set_string(config, setting_name.c_str(), b64.constData());
 	b64 = main_window->saveGeometry().toBase64();
-	obs_data_set_string(current_profile_config, "main_geometry", b64.constData());
+	obs_data_set_string(config, "main_geometry", b64.constData());
 	auto maximized = main_window->isMaximized();
 	auto minimized = main_window->isMinimized();
-	obs_data_set_string(current_profile_config, "main_state", maximized ? "maximized" : minimized ? "minimized" : "normal");
+	obs_data_set_string(config, "main_state", maximized ? "maximized" : minimized ? "minimized" : "normal");
 	auto main_dock = main_window->findChild<QDockWidget *>(QStringLiteral("AitumStreamSuiteMainCanvas"));
 	if (!main_dock) {
 		main_dock = main_window->findChild<QDockWidget *>(QStringLiteral("previewDock"));
 	}
 	if (main_dock) {
 		setting_name = "dock_state_main_restored_" + mode.toStdString();
-		obs_data_set_bool(current_profile_config, setting_name.c_str(), true);
+		obs_data_set_bool(config, setting_name.c_str(), true);
+	}
+	if (config != current_profile_config) {
+		return;
 	}
 	for (const auto &it : canvas_docks) {
 		QMetaObject::invokeMethod(it, "SaveSettings", Q_ARG(bool, false), Q_ARG(QString, mode));
@@ -1719,14 +1726,16 @@ static void frontend_event(enum obs_frontend_event event, void *private_data)
 				&has_items);
 			if (!has_items) {
 				std::string path = obs_get_module_data_path(obs_current_module());
-				if (path.back() != '/')
+				if (path.back() != '/') {
 					path += '/';
+				}
 				path += "scenecollections";
 				if (os_file_exists(path.c_str())) {
 					const auto main_window = static_cast<QMainWindow *>(obs_frontend_get_main_window());
 					SceneCollectionWizard wizard(main_window);
-					if(wizard.exec() == QDialog::Accepted) {
-						QMetaObject::invokeMethod(main_window, "on_autoConfigure_triggered", Qt::QueuedConnection);
+					if (wizard.exec() == QDialog::Accepted) {
+						QMetaObject::invokeMethod(main_window, "on_autoConfigure_triggered",
+									  Qt::QueuedConnection);
 					}
 				}
 			}
@@ -1927,7 +1936,8 @@ static void frontend_event(enum obs_frontend_event event, void *private_data)
 	}
 }
 
-void video_reset(void*, calldata_t*) {
+void video_reset(void *, calldata_t *)
+{
 	struct obs_video_info ovi;
 	if (!obs_get_video_info(&ovi)) {
 		return;
@@ -2391,6 +2401,69 @@ bool obs_module_load(void)
 				});
 			}
 		}
+		menu.addSeparator();
+		if (tab == index || tab == -1) {
+			a = menu.addAction(QString::fromUtf8(obs_module_text("ExportDockMode")), [] {
+				auto index = modesTabBar->currentIndex();
+				if (index < 0) {
+					return;
+				}
+				QString tn;
+				auto d = modesTabBar->tabData(index);
+				if (!d.isNull() && d.isValid() && !d.toString().isEmpty()) {
+					tn = d.toString();
+				} else {
+					tn = modesTabBar->tabText(index);
+				}
+				obs_data_t *config = obs_data_create();
+				save_dock_state(tn, config);
+				obs_data_set_string(config, "dock_state_mode", tn.toUtf8().constData());
+
+				auto path = QFileDialog::getSaveFileName(static_cast<QMainWindow *>(obs_frontend_get_main_window()),
+									 QString::fromUtf8(obs_module_text("ExportDockMode")),
+									 QDir::homePath() + "/layout.json", "JSON (*.json)");
+				if (!path.isEmpty()) {
+					obs_data_save_json(config, path.toUtf8().constData());
+				}
+				obs_data_release(config);
+			});
+		}
+		a = menu.addAction(QString::fromUtf8(obs_module_text("ImportDockMode")), [] {
+			auto path = QFileDialog::getOpenFileName(static_cast<QMainWindow *>(obs_frontend_get_main_window()),
+								 QString::fromUtf8(obs_module_text("ImportDockMode")),
+								 QDir::homePath(), "JSON (*.json)");
+			if (path.isEmpty()) {
+				return;
+			}
+
+			auto new_config = obs_data_create_from_json_file(path.toUtf8().constData());
+			if (!new_config) {
+				QMessageBox::warning(static_cast<QMainWindow *>(obs_frontend_get_main_window()),
+						     QString::fromUtf8(obs_module_text("ImportDockMode")),
+						     QString::fromUtf8(obs_module_text("ImportDockModetFailed")));
+				return;
+			}
+			bool mode_exists = false;
+			auto m = obs_data_get_string(new_config, "dock_state_mode");
+			auto um = QString::fromUtf8(m);
+			for (int i = 0; i < modesTabBar->count(); i++) {
+				auto d = modesTabBar->tabData(i);
+				if (d.isNull() || !d.isValid() || d.toString().isEmpty()) {
+					if (modesTabBar->tabText(i) == um) {
+						mode_exists = true;
+					}
+				} else if (d.toString() == um) {
+					mode_exists = true;
+				}
+			}
+			if (!mode_exists) {
+				modesTabBar->insertTab(modesTabBar->count() - 2, um);
+				save_current_profile_config(true);
+			}
+			obs_data_apply(current_profile_config, new_config);
+			save_current_profile_config(false);
+			load_current_profile_config();
+		});
 		if (tab >= 0) {
 			menu.exec(QCursor::pos());
 		} else {
@@ -2464,7 +2537,8 @@ bool obs_module_load(void)
 	//action->setIcon(QIcon::fromTheme(QIcon::ThemeIcon::EditUndo));
 
 	auto cw = main_window->centralWidget();
-	if (cw && cw->objectName() == "centralwidget" && cw->findChild<QWidget *>("canvasEditor") != nullptr) {
+	if (cw && cw->objectName() == "centralwidget" &&
+	    (cw->findChild<QWidget *>("canvasEditor") != nullptr || cw->findChild<QWidget *>("previewDisabledWidget") != nullptr)) {
 		obs_frontend_add_dock_by_id("AitumStreamSuiteMainCanvas", obs_module_text("AitumStreamSuiteMainCanvas"), cw);
 		auto l = new QLabel(QString::fromUtf8(obs_module_text("ResizeDocks")), main_window);
 		l->setAlignment(Qt::AlignCenter);
