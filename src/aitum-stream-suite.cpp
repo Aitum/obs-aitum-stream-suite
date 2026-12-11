@@ -2419,9 +2419,12 @@ bool obs_module_load(void)
 				save_dock_state(tn, config);
 				obs_data_set_string(config, "dock_state_mode", tn.toUtf8().constData());
 
-				auto path = QFileDialog::getSaveFileName(static_cast<QMainWindow *>(obs_frontend_get_main_window()),
-									 QString::fromUtf8(obs_module_text("ExportDockMode")),
-									 QDir::homePath() + "/layout.json", "JSON (*.json)");
+				auto path = QFileDialog::getSaveFileName(
+					static_cast<QMainWindow *>(obs_frontend_get_main_window()),
+					QString::fromUtf8(obs_module_text("ExportDockMode")),
+					QDir::homePath() + "/" +
+						tn.replace(QRegularExpression(R"([<>:"/\\|?*\x00-\x1F])"), " ").trimmed() + ".json",
+					"JSON (*.json)");
 				if (!path.isEmpty()) {
 					obs_data_save_json(config, path.toUtf8().constData());
 				}
