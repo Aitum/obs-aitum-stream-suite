@@ -166,6 +166,90 @@ void vendor_request_get_outputs(obs_data_t *request_data, obs_data_t *response_d
 	obs_data_array_release(oa);
 }
 
+extern obs_data_t *current_profile_config;
+
+void vendor_request_get_output_settings(obs_data_t *request_data, obs_data_t *response_data, void *)
+{
+	const char *output_name = obs_data_get_string(request_data, "output");
+	if (output_name[0] == '\0') {
+		obs_data_set_string(response_data, "error", "both 'output' and 'name' not set");
+		obs_data_set_bool(response_data, "success", false);
+		return;
+	}
+	if (!current_profile_config) {
+		obs_data_set_string(response_data, "error", "current profile config not available");
+		obs_data_set_bool(response_data, "success", false);
+		return;
+	}
+	auto outputs = obs_data_get_array(current_profile_config, "outputs");
+	auto count = obs_data_array_count(outputs);
+	for (size_t i = 0; i < count; i++) {
+		obs_data_t *data = obs_data_array_item(outputs, i);
+		const char *name = obs_data_get_string(data, "name");
+		if (strcmp(name, output_name) == 0) {
+			obs_data_set_bool(response_data, "success", true);
+			obs_data_set_string(response_data, "output", output_name);
+			obs_data_set_obj(response_data, "settings", data);
+			obs_data_release(data);
+			obs_data_array_release(outputs);
+			return;
+		}
+		obs_data_release(data);
+	}
+	obs_data_array_release(outputs);
+	obs_data_set_string(response_data, "error", "'output' not found");
+	obs_data_set_bool(response_data, "success", false);
+}
+
+extern void save_current_profile_config(bool save_docks);
+
+void vendor_request_set_output_settings(obs_data_t *request_data, obs_data_t *response_data, void *)
+{
+	const char *output_name = obs_data_get_string(request_data, "output");
+	if (output_name[0] == '\0') {
+		obs_data_set_string(response_data, "error", "'output' not set");
+		obs_data_set_bool(response_data, "success", false);
+		return;
+	}
+	auto settings = obs_data_get_obj(request_data, "settings");
+	if (!settings) {
+		obs_data_set_string(response_data, "error", "'settings' not set");
+		obs_data_set_bool(response_data, "success", false);
+		return;
+	}
+	const char *settingName = obs_data_get_string(settings, "name");
+	if (settingName[0] != '\0' && strcmp(settingName, output_name) != 0) {
+		obs_data_set_string(response_data, "error", "'name' does not match 'output'");
+		obs_data_set_bool(response_data, "success", false);
+		return;
+	}
+	if (!current_profile_config) {
+		obs_data_set_string(response_data, "error", "current profile config not available");
+		obs_data_set_bool(response_data, "success", false);
+		return;
+	}
+	auto outputs = obs_data_get_array(current_profile_config, "outputs");
+	auto count = obs_data_array_count(outputs);
+	for (size_t i = 0; i < count; i++) {
+		obs_data_t *data = obs_data_array_item(outputs, i);
+		const char *name = obs_data_get_string(data, "name");
+		if (strcmp(name, output_name) == 0) {
+			obs_data_apply(data, settings);
+			obs_data_release(data);
+			obs_data_array_release(outputs);
+			save_current_profile_config(true);
+			obs_data_set_string(response_data, "output", output_name);
+			obs_data_set_obj(response_data, "settings", data);
+			obs_data_set_bool(response_data, "success", true);
+			return;
+		}
+		obs_data_release(data);
+	}
+	obs_data_array_release(outputs);
+	obs_data_set_string(response_data, "error", "'output' not found");
+	obs_data_set_bool(response_data, "success", false);
+}
+
 void vendor_request_start_output(obs_data_t *request_data, obs_data_t *response_data, void *)
 {
 	const char *output_name = obs_data_get_string(request_data, "output");
@@ -876,6 +960,8 @@ void load_obs_websocket()
 	obs_websocket_vendor_register_request(vendor, "get_scenes", vendor_request_get_scenes, nullptr);
 
 	obs_websocket_vendor_register_request(vendor, "get_outputs", vendor_request_get_outputs, nullptr);
+	obs_websocket_vendor_register_request(vendor, "get_output_settings", vendor_request_get_output_settings, nullptr);
+	obs_websocket_vendor_register_request(vendor, "set_output_settings", vendor_request_set_output_settings, nullptr);
 	obs_websocket_vendor_register_request(vendor, "start_output", vendor_request_start_output, nullptr);
 	obs_websocket_vendor_register_request(vendor, "stop_output", vendor_request_stop_output, nullptr);
 	obs_websocket_vendor_register_request(vendor, "start_all_outputs", vendor_request_start_all_outputs, nullptr);
@@ -926,6 +1012,8 @@ void unload_obs_websocket()
 	obs_websocket_vendor_unregister_request(vendor, "get_scenes");
 
 	obs_websocket_vendor_unregister_request(vendor, "get_outputs");
+	obs_websocket_vendor_unregister_request(vendor, "get_output_settings");
+	obs_websocket_vendor_unregister_request(vendor, "set_output_settings");
 	obs_websocket_vendor_unregister_request(vendor, "start_output");
 	obs_websocket_vendor_unregister_request(vendor, "stop_output");
 	obs_websocket_vendor_unregister_request(vendor, "start_all_outputs");
