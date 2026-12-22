@@ -2072,6 +2072,42 @@ void open_config_dialog(int tab, const char *create_type)
 			}
 			obs_data_array_release(a);
 			obs_data_array_release(b);
+
+			for (int i = 0; i < modesTabBar->count(); i++) {
+				auto d = modesTabBar->tabData(i);
+				if (d.isNull() || !d.isValid() || d.toString().isEmpty()) {
+					continue;
+				}
+				for (auto it : fixed_tabs) {
+					if (std::get<0>(it) != d.toString().toUtf8().constData()) {
+						continue;
+					}
+					std::string ss = "tab_show_";
+					ss += d.toString().toUtf8().constData();
+					auto show = obs_data_get_int(settings, ss.c_str());
+					auto old_show = obs_data_get_int(current_profile_config, ss.c_str());
+					if (show == old_show) {
+						continue;
+					}
+					obs_data_set_int(current_profile_config, ss.c_str(), show);
+					if (show == 1) {
+						modesTabBar->setTabText(i, std::get<2>(it));
+						modesTabBar->setTabIcon(i, QIcon());
+					} else if (show == 2) {
+						modesTabBar->setTabText(
+							i, QString::fromUtf8(obs_module_text(std::get<0>(it).c_str())));
+						modesTabBar->setTabIcon(i, QIcon());
+					} else {
+						modesTabBar->setTabText(
+							i, QString::fromUtf8(obs_module_text(std::get<0>(it).c_str())));
+						modesTabBar->setTabIcon(
+							i, generateEmojiQIcon(std::get<2>(it),
+									      modesTabBar->palette().color(QPalette::Text)));
+					}
+					break;
+				}
+			}
+
 			obs_data_release(settings);
 		} else {
 			canvas_changed = true;
@@ -2082,6 +2118,7 @@ void open_config_dialog(int tab, const char *create_type)
 		configDialog->SaveHotkeys();
 
 		save_current_profile_config(true);
+
 		if (canvas_changed) {
 			load_canvas(check_new_canvas);
 			if (vendor) {
@@ -2154,6 +2191,7 @@ bool obs_module_load(void)
 	modesTabBar->setContextMenuPolicy(Qt::CustomContextMenu);
 	modesTabBar->setMovable(true);
 	modesTabBar->setElideMode(Qt::ElideRight);
+	modesTabBar->setStyleSheet("QTabBar::tab { min-width: 10px; }");
 
 	toolbar = new TabToolBar(modesTabBar);
 	toolbar->setObjectName(QStringLiteral("AitumToolbar"));

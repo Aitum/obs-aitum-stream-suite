@@ -44,6 +44,7 @@
 #include "name-dialog.hpp"
 
 extern bool isTwitchServer(QString outputServer);
+extern QTabBar *modesTabBar;
 
 template<typename T> std::string to_string_with_precision(const T a_value, const int n = 6)
 {
@@ -147,6 +148,32 @@ OBSBasicSettings::OBSBasicSettings(QMainWindow *parent) : QDialog(parent)
 	infoLabel->setWordWrap(true);
 	infoLayout->addWidget(infoLabel, 1);
 
+	compactTabsCheckBox = new QCheckBox(QString::fromUtf8(obs_module_text("CompactTabs")));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+	connect(compactTabsCheckBox, &QCheckBox::checkStateChanged, [this] {
+#else
+	connect(compactTabsCheckBox, &QCheckBox::stateChanged, [this] {
+#endif
+		if (compactTabsCheckBox->checkState() == Qt::PartiallyChecked) {
+			return;
+		}
+		compactTabsCheckBox->setTristate(false);
+		long long mode = 0;
+		if (compactTabsCheckBox->checkState() == Qt::Checked) {
+			mode = 1;
+		} else if (compactTabsCheckBox->checkState() == Qt::Unchecked) {
+			mode = 0;
+		}
+		for (int i = 0; i < modesTabBar->count(); i++) {
+			auto d = modesTabBar->tabData(i);
+			if (!d.isNull() && d.isValid() && !d.toString().isEmpty()) {
+				std::string ss = "tab_show_";
+				ss += d.toString().toUtf8().constData();
+				obs_data_set_int(main_settings, ss.c_str(), mode);
+			}
+		}
+	});
+
 	auto buttonGroupBox = new QWidget();
 	auto buttonLayout = new QHBoxLayout;
 	buttonLayout->setSpacing(8);
@@ -180,6 +207,7 @@ OBSBasicSettings::OBSBasicSettings(QMainWindow *parent) : QDialog(parent)
 	buttonGroupBox->setLayout(buttonLayout);
 
 	generalPageLayout->addWidget(infoBox, 0);
+	generalPageLayout->addWidget(compactTabsCheckBox, 0);
 	generalPageLayout->addWidget(buttonGroupBox, 1);
 
 	QScrollArea *scrollArea = new QScrollArea;
@@ -973,6 +1001,32 @@ void OBSBasicSettings::LoadSettings(obs_data_t *settings)
 	}
 	hotkeys.clear();
 	main_settings = settings;
+
+	auto cm = -1;
+	for (int i = 0; i < modesTabBar->count(); i++) {
+		auto d = modesTabBar->tabData(i);
+		if (d.isNull() || !d.isValid() || d.toString().isEmpty()) {
+			continue;
+		}
+		std::string ss = "tab_show_";
+		ss += d.toString().toUtf8().constData();
+		auto ts = obs_data_get_int(settings, ss.c_str());
+		if (cm == -1) {
+			cm = ts;
+		} else if (cm != ts) {
+			cm = -1;
+			break;
+		}
+	}
+	if (cm == 0) {
+		compactTabsCheckBox->setCheckState(Qt::CheckState::Unchecked);
+	} else if (cm == 1) {
+		compactTabsCheckBox->setCheckState(Qt::CheckState::Checked);
+	} else {
+		compactTabsCheckBox->setTristate(true);
+		compactTabsCheckBox->setCheckState(Qt::CheckState::PartiallyChecked);
+	}
+
 	auto canvas = settings ? obs_data_get_array(settings, "canvas") : nullptr;
 
 	obs_data_array_enum(

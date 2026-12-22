@@ -80,6 +80,7 @@ private:
 	QToolButton *generalHelpButton;
 	QToolButton *generalSupportAitumButton;
 
+	QCheckBox *compactTabsCheckBox;
 	QCheckBox *mainStream;
 	QCheckBox *mainRecord;
 	QCheckBox *mainBacktrack;
