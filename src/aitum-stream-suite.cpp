@@ -878,7 +878,20 @@ void load_dock_state(QString mode)
 		if (!main_window) {
 			return;
 		}
+		QMap<QDockWidget *, QDockWidget::DockWidgetFeatures> dock_features;
+		auto features_map = QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable |
+				    QDockWidget::DockWidgetFloatable;
+		for (auto dock : main_window->findChildren<QDockWidget *>()) {
+			auto features = dock->features();
+			if ((features & features_map) != features_map) {
+				dock_features[dock] = features;
+				dock->setFeatures(features | features_map);
+			}
+		}
 		main_window->restoreState(QByteArray::fromBase64(state.c_str()));
+		for (auto it = dock_features.begin(); it != dock_features.end(); ++it) {
+			it.key()->setFeatures(it.value());
+		}
 
 		auto d = main_window->findChild<QDockWidget *>(QStringLiteral("AitumStreamSuiteMainCanvas"));
 		if (!d) {
