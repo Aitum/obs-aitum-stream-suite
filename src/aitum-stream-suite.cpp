@@ -1336,6 +1336,7 @@ void load_current_profile_config()
 			modesTabBar->setCurrentIndex(index);
 			save_dock_state(tn);
 			save_current_profile_config(true);
+			modesTab = tn;
 		}
 	} else {
 		blog(LOG_INFO, "[Aitum Stream Suite] Loaded configuration file");
@@ -1482,12 +1483,14 @@ void load_current_profile_config()
 					modesTab = "";
 					modesTabBar->setCurrentIndex(i);
 				}
+				modesTab = mode;
 				break;
 			} else if (modesTabBar->tabText(i) == mode) {
 				if (modesTabBar->currentIndex() != i) {
 					modesTab = "";
 					modesTabBar->setCurrentIndex(i);
 				}
+				modesTab = mode;
 				break;
 			}
 		}
