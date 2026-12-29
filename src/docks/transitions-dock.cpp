@@ -11,6 +11,7 @@
 #include <QVBoxLayout>
 
 extern TransitionsDock *transitions_dock;
+extern std::list<CanvasDock *> canvas_docks;
 
 TransitionsDock::TransitionsDock(QWidget *parent) : QFrame(parent)
 {
@@ -51,7 +52,7 @@ TransitionsDock::TransitionsDock(QWidget *parent) : QFrame(parent)
 
 	connect(addButton, &QPushButton::clicked, [this] {
 		auto menu = QMenu(this);
-		if (canvasDock) {
+		if (canvasDock && std::find(canvas_docks.begin(), canvas_docks.end(), canvasDock) != canvas_docks.end()) {
 			auto subMenu = menu.addMenu(QString::fromUtf8(obs_module_text("CopyFromMain")));
 			struct obs_frontend_source_list frontend_transitions = {};
 			obs_frontend_get_transitions(&frontend_transitions);
@@ -62,7 +63,8 @@ TransitionsDock::TransitionsDock(QWidget *parent) : QFrame(parent)
 				if (!obs_is_source_configurable(obs_source_get_id(tr))) {
 					action->setEnabled(false);
 				}
-				if (canvasDock) {
+				if (canvasDock &&
+				    std::find(canvas_docks.begin(), canvas_docks.end(), canvasDock) != canvas_docks.end()) {
 					for (auto t : canvasDock->transitions) {
 						if (strcmp(name, obs_source_get_name(t)) == 0) {
 							action->setEnabled(false);
@@ -76,12 +78,14 @@ TransitionsDock::TransitionsDock(QWidget *parent) : QFrame(parent)
 					if (t) {
 						auto n = QString::fromUtf8(obs_source_get_name(t));
 						transition->addItem(n);
-						if (canvasDock) {
+						if (canvasDock && std::find(canvas_docks.begin(), canvas_docks.end(), canvasDock) !=
+									  canvas_docks.end()) {
 							canvasDock->transitions.emplace_back(t);
 							canvasDock->transition->addItem(n);
 						}
 						transition->setCurrentText(n);
-						if (canvasDock) {
+						if (canvasDock && std::find(canvas_docks.begin(), canvas_docks.end(), canvasDock) !=
+									  canvas_docks.end()) {
 							canvasDock->transition->setCurrentText(n);
 						}
 					}
@@ -118,7 +122,8 @@ TransitionsDock::TransitionsDock(QWidget *parent) : QFrame(parent)
 							continue;
 						}
 						bool found = false;
-						if (canvasDock) {
+						if (canvasDock && std::find(canvas_docks.begin(), canvas_docks.end(), canvasDock) !=
+									  canvas_docks.end()) {
 							for (auto tr : canvasDock->transitions) {
 								if (strcmp(obs_source_get_name(tr), name.c_str()) == 0) {
 									found = true;
@@ -136,12 +141,14 @@ TransitionsDock::TransitionsDock(QWidget *parent) : QFrame(parent)
 					}
 					auto n = QString::fromUtf8(obs_source_get_name(t));
 					transition->addItem(n);
-					if (canvasDock) {
+					if (canvasDock &&
+					    std::find(canvas_docks.begin(), canvas_docks.end(), canvasDock) != canvas_docks.end()) {
 						canvasDock->transitions.emplace_back(t);
 						canvasDock->transition->addItem(n);
 					}
 					transition->setCurrentText(n);
-					if (canvasDock) {
+					if (canvasDock &&
+					    std::find(canvas_docks.begin(), canvas_docks.end(), canvasDock) != canvas_docks.end()) {
 						canvasDock->transition->setCurrentText(n);
 					}
 					obs_frontend_open_source_properties(t);
@@ -174,7 +181,7 @@ TransitionsDock::TransitionsDock(QWidget *parent) : QFrame(parent)
 		}
 
 		auto n = transition->currentText().toUtf8();
-		if (canvasDock) {
+		if (canvasDock && std::find(canvas_docks.begin(), canvas_docks.end(), canvasDock) != canvas_docks.end()) {
 			for (auto it = canvasDock->transitions.begin(); it != canvasDock->transitions.end(); ++it) {
 				if (strcmp(n.constData(), obs_source_get_name(it->Get())) == 0) {
 					if (!obs_is_source_configurable(obs_source_get_id(it->Get()))) {
@@ -230,7 +237,8 @@ TransitionsDock::TransitionsDock(QWidget *parent) : QFrame(parent)
 					continue;
 				}
 				bool found = false;
-				if (canvasDock) {
+				if (canvasDock &&
+				    std::find(canvas_docks.begin(), canvas_docks.end(), canvasDock) != canvas_docks.end()) {
 					for (auto tr : canvasDock->transitions) {
 						if (strcmp(obs_source_get_name(tr), name.c_str()) == 0) {
 							found = true;
@@ -256,7 +264,8 @@ TransitionsDock::TransitionsDock(QWidget *parent) : QFrame(parent)
 				auto old_name = QString::fromUtf8(obs_source_get_name(t));
 				transition->setItemText(transition->currentIndex(), qn);
 				obs_source_set_name(t, name.c_str());
-				if (canvasDock) {
+				if (canvasDock &&
+				    std::find(canvas_docks.begin(), canvas_docks.end(), canvasDock) != canvas_docks.end()) {
 					for (auto idx = 0; idx < canvasDock->transition->count(); ++idx) {
 						if (canvasDock->transition->itemText(idx) == old_name) {
 							canvasDock->transition->setItemText(idx, qn);
@@ -289,7 +298,7 @@ TransitionsDock::TransitionsDock(QWidget *parent) : QFrame(parent)
 		if (!t) {
 			return;
 		}
-		if (canvasDock) {
+		if (canvasDock && std::find(canvas_docks.begin(), canvas_docks.end(), canvasDock) != canvas_docks.end()) {
 			//canvasDock->SwapTransition(t);
 			for (auto idx = 0; idx < canvasDock->transition->count(); ++idx) {
 				if (canvasDock->transition->itemText(idx) == transition->currentText()) {
@@ -320,7 +329,7 @@ obs_source_t *TransitionsDock::GetTransition(const char *transition_name)
 		return nullptr;
 	}
 	obs_source_t *t = nullptr;
-	if (canvasDock) {
+	if (canvasDock && std::find(canvas_docks.begin(), canvas_docks.end(), canvasDock) != canvas_docks.end()) {
 		for (auto transition : canvasDock->transitions) {
 			if (strcmp(transition_name, obs_source_get_name(transition)) == 0) {
 				t = transition;
@@ -350,7 +359,7 @@ void TransitionsDock::SetCanvas(obs_canvas_t *new_canvas, CanvasDock *new_canvas
 
 	QSignalBlocker tb(transition);
 	transition->clear();
-	if (canvasDock) {
+	if (canvasDock && std::find(canvas_docks.begin(), canvas_docks.end(), canvasDock) != canvas_docks.end()) {
 		for (auto &t : canvasDock->transitions) {
 			transition->addItem(QString::fromUtf8(obs_source_get_name(t)));
 		}
@@ -380,7 +389,7 @@ void TransitionsDock::SetCanvas(obs_canvas_t *new_canvas, CanvasDock *new_canvas
 
 void TransitionsDock::UpdateCurrentTransition()
 {
-	if (canvasDock) {
+	if (canvasDock && std::find(canvas_docks.begin(), canvas_docks.end(), canvasDock) != canvas_docks.end()) {
 		transition->setCurrentText(canvasDock->transition->currentText());
 	} else {
 		auto ct = obs_frontend_get_current_transition();

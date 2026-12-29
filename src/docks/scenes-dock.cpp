@@ -837,6 +837,9 @@ bool ScenesDock::IsGridMode()
 void ScenesDock::AddScene(QString duplicate, bool ask_name)
 {
 	auto c = obs_weak_canvas_get_canvas(canvas);
+	if (!c) {
+		return;
+	}
 	std::string name = duplicate.isEmpty() ? obs_module_text("Scene") : duplicate.toUtf8().constData();
 	obs_source_t *s = obs_canvas_get_source_by_name(c, name.c_str());
 	int i = 0;
@@ -994,9 +997,14 @@ void ScenesDock::channel_change(void *data, calldata_t *cd)
 
 void ScenesDock::UpdateCurrentScene()
 {
+	if (!canvas) {
+		return;
+	}
 	auto c = obs_weak_canvas_get_canvas(canvas);
 	if (!c) {
-		return;
+		c = obs_get_main_canvas();
+		canvasDock = nullptr;
+		SwitchToCanvas(c);
 	}
 	auto mc = obs_get_main_canvas();
 	obs_canvas_release(mc);
