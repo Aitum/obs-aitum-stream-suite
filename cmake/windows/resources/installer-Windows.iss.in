@@ -65,6 +65,8 @@ Name: "Plugins\SVGSource"; Description: "SVG Source (FiniteSingularity) ({#SVGSo
 [Files]
 Source: "..\release\Package\obs-plugins\64bit\aitum-stream-suite.*"; DestDir: "{app}\obs-plugins\64bit"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: "AitumStreamSuite"
 Source: "..\release\Package\obs-plugins\64bit\aitum-stream-suite.*"; DestDir: "{commonappdata}\obs-studio\plugins\aitum-stream-suite"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: "AitumStreamSuite"
+Source: "..\release\Package\data\obs-plugins\aitum-stream-suite\manifest.json"; DestDir: "{app}\data\obs-plugins\aitum-stream-suite\"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: "AitumStreamSuite"
+Source: "..\release\Package\data\obs-plugins\aitum-stream-suite\manifest.json"; DestDir: "{commonappdata}\obs-studio\plugins\aitum-stream-suite\data\"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: "AitumStreamSuite"
 Source: "..\release\Package\data\obs-plugins\aitum-stream-suite\locale\*"; DestDir: "{app}\data\obs-plugins\aitum-stream-suite\locale"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: "AitumStreamSuite"
 Source: "..\release\Package\data\obs-plugins\aitum-stream-suite\locale\*"; DestDir: "{commonappdata}\obs-studio\plugins\aitum-stream-suite\data\locale"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: "AitumStreamSuite"
 Source: "..\release\Package\data\obs-studio\themes\*"; DestDir: "{app}\data\obs-studio\themes"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: "AitumStreamSuite\Theme"
