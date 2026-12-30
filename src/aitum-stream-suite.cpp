@@ -1914,6 +1914,9 @@ static void frontend_event(enum obs_frontend_event event, void *private_data)
 					QMetaObject::invokeMethod(properties_dock, "SceneChanged", Qt::QueuedConnection,
 								  Q_ARG(OBSSource, OBSSource(scene)));
 				}
+				if (scenes_dock) {
+					QMetaObject::invokeMethod(scenes_dock, "MainSceneChanged", Qt::QueuedConnection);
+				}
 				obs_source_release(scene);
 			}
 		}
